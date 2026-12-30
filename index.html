@@ -164,9 +164,10 @@
     animation: pulse 1.6s ease-in-out infinite;
   }
   @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
-  .btnRow { display: flex; gap: 12px; align-items: center; }
+  .btnRow { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; max-width: 100vw; }
+  .btnRow button { white-space: nowrap; }
   #fireBtn {
-    min-height: 52px; padding: 13px 36px; font-size: 17px; letter-spacing: .26em; text-indent: .26em;
+    min-height: 52px; padding: 13px 22px; font-size: 16px; letter-spacing: .26em; text-indent: .26em;
     color: #f0ead9; background: rgba(10,10,10,.72); border: 1px solid #a49d8c; border-radius: 2px;
     backdrop-filter: blur(4px);
   }
@@ -467,6 +468,15 @@
     camSoft.play().catch(function () {});
     cam.classList.toggle('mirror', facing === 'user');
     camSoft.classList.toggle('mirror', facing === 'user');
+    [cam, camSoft].forEach(function (v) {
+      v.style.objectFit = 'cover';
+      v.style.width = '100%';
+      v.style.height = '100%';
+      /* iOS Safari で切替後に映像が小さく表示されるのを防ぐ再描画 */
+      v.style.display = 'none';
+      void v.offsetHeight;
+      v.style.display = '';
+    });
     return cam.play().catch(function () {});
   }
   function describeError(err) {
@@ -774,6 +784,9 @@
     e.stopPropagation();
     if (!running || firing) return;
     facing = facing === 'user' ? 'environment' : 'user';
+    stopStream();
+    cam.srcObject = null;
+    camSoft.srcObject = null;
     var p = requestCamera();
     p.then(function (s) { return applyStream(s); }).catch(function (err) {
       facing = facing === 'user' ? 'environment' : 'user';
