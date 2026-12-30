@@ -249,6 +249,7 @@
   var facing = 'user';
   var running = false;
   var firing = false;
+  var lastFireAt = 0;
   var recog = null;
   var recogWanted = false;
   var lastHeard = '';
@@ -420,6 +421,11 @@
   /* ---- 発動シーケンス ---- */
   function fire() {
     if (!running || firing) return;
+    /* 音声認識は途中結果と確定結果で同じ発話を2回拾うため、
+       前回の発動から2.5秒以内の再発動は無視する */
+    var now = Date.now();
+    if (now - lastFireAt < 2500) return;
+    lastFireAt = now;
     firing = true;
     document.body.classList.add('firing');
     grainOn();
