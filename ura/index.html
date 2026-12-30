@@ -190,7 +190,7 @@
 
 
   /* 録画ボタン・REC表示 */
-  #recBtn, #beautyBtn {
+  #recBtn, #beautyBtn, #nezumiBtn {
     min-width: 52px; min-height: 52px; padding: 10px 14px; font-size: 14px; letter-spacing: .1em;
     color: #ddd6c4; background: rgba(10,10,10,.72); border: 1px solid #6d685c; border-radius: 2px;
     backdrop-filter: blur(4px);
@@ -272,6 +272,7 @@
   <div id="status"></div>
   <div class="btnRow">
     <button id="fireBtn" type="button">形質転換</button>
+    <button id="nezumiBtn" type="button">ねずみさん</button>
     <button id="flipBtn" type="button" aria-label="カメラ切替">切替</button>
     <button id="recBtn" type="button" aria-label="録画">● 録画</button>
     <button id="beautyBtn" type="button" class="on" aria-label="顔補正">補正</button>
@@ -357,8 +358,14 @@
   }
 
   /* ---- 状態表示 ---- */
+  var myceStatus = '';
   function setStatus() {
     if (!running) { statusEl.innerHTML = ''; return; }
+    if (typeof myceMode !== 'undefined' && myceMode && myceStatus) {
+      statusEl.innerHTML = myceStatus +
+        (lastHeard ? '　／　「' + escapeHtml(lastHeard) + '」' : '');
+      return;
+    }
     if (SR && recogWanted) {
       statusEl.innerHTML = '<span class="dot"></span>聞き取り中…「メタモルフォシス」と唱えよ' +
         (lastHeard ? '　／　「' + escapeHtml(lastHeard) + '」' : '');
@@ -454,11 +461,11 @@
     if (myceMode || !running) return;
     myceMode = true;
     document.body.classList.add('myce');
-    statusEl.innerHTML = '<span class="dot"></span>マイスモード：姿を認識中…';
+    myceStatus = '<span class="dot"></span>マイスモード：姿を認識中…'; setStatus();
     if (window.__uraStartPose) window.__uraStartPose();
   }
   window.__uraFire = function () { fire(); };
-  window.__uraStatus = function (html) { statusEl.innerHTML = html; };
+  window.__uraStatus = function (html) { myceStatus = html; setStatus(); };
   window.__uraIsMyce = function () { return myceMode; };
 
   function startRecog() {
@@ -928,6 +935,7 @@
     beautyBtn.classList.toggle('on', on);
   });
   fireBtn.addEventListener('click', function (e) { e.stopPropagation(); fire(); });
+  document.getElementById('nezumiBtn').addEventListener('click', function (e) { e.stopPropagation(); enterMyceMode(); });
   flipBtn.addEventListener('click', function (e) {
     e.stopPropagation();
     if (!running || firing) return;
