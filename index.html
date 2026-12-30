@@ -652,9 +652,24 @@
     ctx.drawImage(video, (W - w) / 2, (H - h) / 2, w, h);
     ctx.restore();
   }
+  var softCanvas = document.createElement('canvas');
+  function drawSoftPass(ctx, W, H, alpha, composite) {
+    /* ctx.filter の blur が効かない Safari 向け：縮小→拡大でぼかす */
+    var sw = Math.max(24, Math.round(W / 10)), sh = Math.max(24, Math.round(H / 10));
+    if (softCanvas.width !== sw || softCanvas.height !== sh) {
+      softCanvas.width = sw; softCanvas.height = sh;
+    }
+    var sctx = softCanvas.getContext('2d');
+    drawCover(sctx, cam, sw, sh, facing === 'user', 1);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    if (composite) ctx.globalCompositeOperation = composite;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(softCanvas, 0, 0, W, H);
+    ctx.restore();
+  }
   function drawScene(ctx, W, H, full) {
     var mono = stage.classList.contains('mono');
-    ctx.filter = 'none';
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
     if (full && telopWrap.classList.contains('show')) {
       var vw = telop.videoWidth, vh = telop.videoHeight;
@@ -664,24 +679,29 @@
       }
       return;
     }
-    if (mono) ctx.filter = 'grayscale(1) contrast(1.22) brightness(0.94)';
-    else if (document.body.classList.contains('beauty')) ctx.filter = 'brightness(1.13) contrast(0.92) saturate(1.15)';
     drawCover(ctx, cam, W, H, facing === 'user', mono ? 0.93 : 1);
-    ctx.filter = 'none';
-    if (!mono && document.body.classList.contains('beauty')) {
+    if (mono) {
+      /* ctx.filter なしで白黒化 */
       ctx.save();
-      ctx.globalAlpha = 0.85;
+      ctx.globalCompositeOperation = 'saturation';
+      ctx.fillStyle = 'hsl(0,0%,50%)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = 'rgba(0,0,0,0.08)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    } else if (document.body.classList.contains('beauty')) {
+      /* 美肌：ぼかし重ね＋平滑化＋明るさ・血色（フィルター不使用） */
+      drawSoftPass(ctx, W, H, 0.55, 'soft-light');
+      drawSoftPass(ctx, W, H, 0.45, null);
+      ctx.save();
       ctx.globalCompositeOperation = 'soft-light';
-      ctx.filter = 'blur(7px) brightness(1.12) saturate(1.05)';
-      drawCover(ctx, cam, W, H, facing === 'user', 1);
+      ctx.fillStyle = 'rgba(255,214,196,0.55)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = 'rgba(255,255,255,0.07)';
+      ctx.fillRect(0, 0, W, H);
       ctx.restore();
-      /* 肌の凹凸・色むらをなじませる平滑化パス */
-      ctx.save();
-      ctx.globalAlpha = 0.45;
-      ctx.filter = 'blur(12px) brightness(1.06) saturate(1.03)';
-      drawCover(ctx, cam, W, H, facing === 'user', 1);
-      ctx.restore();
-      ctx.filter = 'none';
     }
     if (full && mono) {
       var barH = H * 0.11;
@@ -741,11 +761,10 @@
       hintEl.textContent = 'このブラウザでは録画機能が使えません';
       return;
     }
-    var rect = stage.getBoundingClientRect();
-    var scale = Math.min(1, 1280 / Math.max(rect.width, rect.height));
+    var landscape = window.innerWidth > window.innerHeight;
     recCanvas = document.createElement('canvas');
-    recCanvas.width = Math.max(2, Math.round(rect.width * scale / 2) * 2);
-    recCanvas.height = Math.max(2, Math.round(rect.height * scale / 2) * 2);
+    recCanvas.width = landscape ? 1280 : 720;
+    recCanvas.height = landscape ? 720 : 1280;
     recCtx = recCanvas.getContext('2d');
     var tracks = recCanvas.captureStream(30).getVideoTracks();
     /* 音声：効果音＋（許可されれば）マイクを混ぜる */
