@@ -226,10 +226,10 @@
     return new Blob([bytes], { type: type });
   }
   var assetsReady = Promise.all([
-    fetch('assets/telop.mp4.b64').then(function (r) { return r.text(); }).then(function (b) {
+    fetch('assets/telop.mp4.b64?v=20261230b').then(function (r) { return r.text(); }).then(function (b) {
       telop.src = URL.createObjectURL(blobFromB64(b, 'video/mp4')); telop.load();
     }),
-    fetch('assets/se.mp3.b64').then(function (r) { return r.text(); }).then(function (b) {
+    fetch('assets/se.mp3.b64?v=20261230b').then(function (r) { return r.text(); }).then(function (b) {
       se.src = URL.createObjectURL(blobFromB64(b, 'audio/mpeg')); se.load();
     })
   ]).catch(function (e) { if (window.console) console.error('asset load failed', e); });
