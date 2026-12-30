@@ -208,7 +208,12 @@
   #logoMouse { transform: rotateY(180deg); }
   #logoCard.zun { animation: logoZun .45s cubic-bezier(.16,1.4,.3,1) both; }
   #logoCard.flip { animation: logoFlip .8s cubic-bezier(.4,.1,.2,1) both; }
-  #logoFx.fade { transition: opacity .4s ease; opacity: 0; }
+  #logoFx.fade { transition: opacity .35s ease; opacity: 0; }
+  #logoCard.out { animation: logoOut .38s cubic-bezier(.5,0,.8,.4) both; }
+  @keyframes logoOut {
+    0% { transform: rotateY(180deg) scale(1); opacity: 1; }
+    100% { transform: rotateY(180deg) scale(2.8); opacity: 0; }
+  }
   @keyframes logoZun {
     0% { transform: scale(3.2); opacity: 0; }
     55% { transform: scale(.94); opacity: 1; }
@@ -499,11 +504,11 @@
     var card = document.getElementById('logoCard');
     if (!fx || !card) return;
     fx.classList.remove('fade'); fx.classList.add('show');
-    card.classList.remove('flip'); card.classList.remove('zun');
+    card.classList.remove('flip'); card.classList.remove('zun'); card.classList.remove('out');
     void card.offsetWidth;
     card.classList.add('zun');
     setTimeout(function () { card.classList.add('flip'); }, 850);
-    setTimeout(function () { fx.classList.add('fade'); }, 2100);
+    setTimeout(function () { card.classList.add('out'); fx.classList.add('fade'); }, 2100);
     setTimeout(function () { fx.classList.remove('show'); fx.classList.remove('fade'); }, 2550);
   }
   function enterMyceMode() {
