@@ -1182,6 +1182,7 @@ function vis(lm, i) { return lm[i] && (lm[i].visibility === undefined || lm[i].v
 function loop(ts) {
   if (!poseRunning) return;
   requestAnimationFrame(loop);
+  if (!window.__uraIsMyce || !window.__uraIsMyce()) return;
   if (!landmarker || cam.readyState < 2 || ts - lastDetect < 120) return;
   lastDetect = ts;
   let result;
