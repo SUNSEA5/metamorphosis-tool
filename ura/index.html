@@ -623,7 +623,7 @@
     var img = document.getElementById('logoImg');
     if (!fx || !card || !img) return;
     img.src = reverse ? LOGO_MOUSE : LOGO_CAT; img.style.transform = '';
-    fx.classList.remove('fade'); fx.classList.add('show');
+    fx.classList.remove('fade'); fx.classList.add('show'); window.__logoFxStart = Date.now();
     if (!noSound && !playSe('logo')) { try { logoSe.currentTime = 0; var lp = logoSe.play(); if (lp && lp.catch) lp.catch(function () {}); } catch (e) {} }
     card.classList.remove('flip'); card.classList.remove('zun'); card.classList.remove('out'); card.classList.remove('ponout');
     void card.offsetWidth;
@@ -642,7 +642,7 @@
     var img = document.getElementById('logoImg');
     if (!fx || !card || !img) return;
     img.src = LOGO_MOUSE; img.style.transform = '';
-    fx.classList.remove('fade'); fx.classList.add('show');
+    fx.classList.remove('fade'); fx.classList.add('show'); window.__logoFxStart = Date.now();
     card.classList.remove('flip'); card.classList.remove('zun'); card.classList.remove('out'); card.classList.remove('ponout');
     void card.offsetWidth;
     card.classList.add('zun');
@@ -1051,6 +1051,22 @@
       for (var i = 0; i < pos.length; i++) {
         ctx.fillStyle = i === 2 ? 'rgba(0,0,0,0.32)' : 'rgba(255,255,255,0.22)';
         ctx.fillRect(W * pos[i], barH, Math.max(1, W / 960), H - barH * 2);
+      }
+    }
+    if (full) {
+      var lfx = document.getElementById('logoFx');
+      var limg = document.getElementById('logoImg');
+      if (lfx && limg && lfx.classList.contains('show') && limg.complete && limg.naturalWidth) {
+        var el = Date.now() - (window.__logoFxStart || Date.now());
+        var sc = el < 300 ? 0.6 + 0.4 * (el / 300) : 1;
+        if (el > 1900) sc = Math.max(0.2, 1 - (el - 1900) / 700 * 0.8);
+        var size = Math.min(W, H) * 0.62 * sc;
+        ctx.save();
+        if (limg.style.transform.indexOf('scaleX(-1)') !== -1) {
+          ctx.translate(W / 2, 0); ctx.scale(-1, 1); ctx.translate(-W / 2, 0);
+        }
+        ctx.drawImage(limg, (W - size) / 2, (H - size) / 2, size, size);
+        ctx.restore();
       }
     }
   }
