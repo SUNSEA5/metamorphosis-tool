@@ -646,6 +646,7 @@
     playLogoFx(true, true);
     if (window.__uraExitSound) window.__uraExitSound();
     if (window.__uraStopStandby) window.__uraStopStandby();
+    if (window.__uraResetPose) window.__uraResetPose();
     myceStatus = ''; setStatus();
   }
   function enterMyceMode() {
@@ -1231,8 +1232,12 @@ function loop(ts) {
   return;
 }
 
+window.__uraResetPose = function () {
+  equipped = false; chestDone = false; chestSince = 0; bothChestDone = false; bothChestSince = 0;
+  finalArmed = false; finalDone = false; finalSince = 0; stageAt = 0; personSince = 0; poseSince = 0;
+};
 window.__uraStartPose = async function () {
-  if (poseRunning) return;
+  if (poseRunning) { window.__uraResetPose(); return; }
   poseRunning = true; equipped = false; chestDone = false; chestSince = 0; bothChestDone = false; bothChestSince = 0; finalArmed = false; finalDone = false; finalSince = 0; stageAt = 0; personSince = 0; poseSince = 0;
   try {
     if (!landmarker) await initPose();
