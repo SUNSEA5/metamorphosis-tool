@@ -655,6 +655,7 @@
     if (myceMode || !running) return;
     myceMode = true; henshinDone = false;
     if (window.__uraResetPose) window.__uraResetPose();
+    window.__uraLogoUntil = Date.now() + 3400;
     document.body.classList.add('myce');
     playLogoFx();
     myceStatus = '<span class="dot"></span>マイスモード：姿を認識中…'; setStatus();
@@ -1186,6 +1187,7 @@ function loop(ts) {
   if (!poseRunning) return;
   requestAnimationFrame(loop);
   if (!window.__uraIsMyce || !window.__uraIsMyce()) return;
+  if (window.__uraLogoUntil && Date.now() < window.__uraLogoUntil) return;
   if (!landmarker || cam.readyState < 2 || ts - lastDetect < 120) return;
   lastDetect = ts;
   let result;
