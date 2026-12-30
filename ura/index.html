@@ -479,14 +479,13 @@
     if (recDest) g.connect(recDest);
     o.start(t0); o.stop(t0 + dur + 0.05);
   }
-  /* エグズ装着音（合成SE・仮） */
+  /* エグズ装着音（提供素材） */
+  var equipSe = new Audio(); equipSe.preload = 'auto';
+  fetch('assets/equip.mp3.b64').then(function (r) { return r.text(); }).then(function (b) {
+    equipSe.src = URL.createObjectURL(blobFromB64(b, 'audio/mpeg')); equipSe.load();
+  }).catch(function () {});
   window.__uraEquipSound = function () {
-    var ctx = uraAudio(); if (!ctx) return;
-    var t = ctx.currentTime + 0.02;
-    tone(880, t, 0.12, 'square', 0.10);
-    tone(1318, t + 0.12, 0.12, 'square', 0.10);
-    tone(1760, t + 0.24, 0.28, 'square', 0.12);
-    tone(440, t + 0.24, 0.28, 'triangle', 0.14);
+    try { equipSe.currentTime = 0; var p = equipSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
   };
   /* 変身音（合成SE・仮） */
   window.__uraHenshinSound = function () {
