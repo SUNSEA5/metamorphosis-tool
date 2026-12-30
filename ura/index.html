@@ -623,7 +623,7 @@
     var img = document.getElementById('logoImg');
     if (!fx || !card || !img) return;
     img.src = reverse ? LOGO_MOUSE : LOGO_CAT; img.style.transform = '';
-    fx.classList.remove('fade'); fx.classList.add('show'); window.__logoFxStart = Date.now();
+    fx.classList.remove('fade'); fx.classList.add('show'); window.__logoFxStart = Date.now(); window.__logoFxFlip = false; window.__logoFxFlip = true;
     if (!noSound && !playSe('logo')) { try { logoSe.currentTime = 0; var lp = logoSe.play(); if (lp && lp.catch) lp.catch(function () {}); } catch (e) {} }
     card.classList.remove('flip'); card.classList.remove('zun'); card.classList.remove('out'); card.classList.remove('ponout');
     void card.offsetWidth;
@@ -1062,7 +1062,7 @@
         if (el > 1900) sc = Math.max(0.2, 1 - (el - 1900) / 700 * 0.8);
         var size = Math.min(W, H) * 0.62 * sc;
         var flipX = 1;
-        if (el > 850 && el < 1650) {
+        if (window.__logoFxFlip && el > 850 && el < 1650) {
           var ang = (el - 850) / 800 * Math.PI;
           flipX = Math.abs(Math.cos(ang));
         }
