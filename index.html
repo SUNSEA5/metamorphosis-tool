@@ -662,7 +662,7 @@
       return;
     }
     if (mono) ctx.filter = 'grayscale(1) contrast(1.22) brightness(0.94)';
-    else if (document.body.classList.contains('beauty')) ctx.filter = 'brightness(1.08) contrast(0.94) saturate(1.12)';
+    else if (document.body.classList.contains('beauty')) ctx.filter = 'brightness(1.13) contrast(0.92) saturate(1.15)';
     drawCover(ctx, cam, W, H, facing === 'user', mono ? 0.93 : 1);
     ctx.filter = 'none';
     if (!mono && document.body.classList.contains('beauty')) {
@@ -674,8 +674,8 @@
       ctx.restore();
       /* 肌の凹凸・色むらをなじませる平滑化パス */
       ctx.save();
-      ctx.globalAlpha = 0.3;
-      ctx.filter = 'blur(9px) brightness(1.04) saturate(1.02)';
+      ctx.globalAlpha = 0.45;
+      ctx.filter = 'blur(12px) brightness(1.06) saturate(1.03)';
       drawCover(ctx, cam, W, H, facing === 'user', 1);
       ctx.restore();
       ctx.filter = 'none';
