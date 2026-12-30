@@ -847,7 +847,19 @@
   }
 
   var cameraSettled = true;
+  function unlockAudios() {
+    [logoSe, equipSe, chestSe, bothChestSe, finalSe, exitSe, se].forEach(function (a) {
+      try {
+        a.muted = true;
+        var p = a.play();
+        if (p && p.then) p.then(function () { a.pause(); a.currentTime = 0; a.muted = false; }).catch(function () { a.muted = false; });
+        else { a.pause(); a.muted = false; }
+      } catch (e) { a.muted = false; }
+    });
+    var ctx = uraAudio(); if (ctx && ctx.state === 'suspended') ctx.resume();
+  }
   startBtn.addEventListener('click', function (e) {
+    unlockAudios();
     e.stopPropagation();
     if (running) return;
     /* 押した瞬間に必ず反応を返す */
@@ -1175,7 +1187,7 @@ async function initPose() {
   landmarker = await vision.PoseLandmarker.createFromOptions(fileset, {
     baseOptions: {
       modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
-      delegate: 'GPU'
+      delegate: /iPhone|iPad|Android/.test(navigator.userAgent) ? 'CPU' : 'GPU'
     },
     runningMode: 'VIDEO', numPoses: 1
   });
@@ -1188,7 +1200,7 @@ function loop(ts) {
   requestAnimationFrame(loop);
   if (!window.__uraIsMyce || !window.__uraIsMyce()) return;
   if (window.__uraLogoUntil && Date.now() < window.__uraLogoUntil) return;
-  if (!landmarker || cam.readyState < 2 || ts - lastDetect < 120) return;
+  if (!landmarker || cam.readyState < 2 || ts - lastDetect < (/iPhone|iPad|Android/.test(navigator.userAgent) ? 220 : 120)) return;
   lastDetect = ts;
   let result;
   try { result = landmarker.detectForVideo(cam, ts); } catch (e) { return; }
