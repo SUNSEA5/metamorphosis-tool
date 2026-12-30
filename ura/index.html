@@ -489,6 +489,31 @@
   fetch('assets/equip.mp3.b64').then(function (r) { return r.text(); }).then(function (b) {
     equipSe.src = URL.createObjectURL(blobFromB64(b, 'audio/mpeg')); equipSe.load();
   }).catch(function () {});
+  /* 待機音はWebAudioで継ぎ目なくループ */
+  var loopBuffers = {}, loopSources = {};
+  function loadLoop(name, file) {
+    fetch(file).then(function (r) { return r.text(); }).then(function (b) {
+      var bin = atob(b.replace(/\s/g, ''));
+      var buf = new ArrayBuffer(bin.length); var u8 = new Uint8Array(buf);
+      for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      var ctx = uraAudio(); if (!ctx) return;
+      ctx.decodeAudioData(buf, function (decoded) { loopBuffers[name] = decoded; }, function () {});
+    }).catch(function () {});
+  }
+  function playLoop(name) {
+    var ctx = uraAudio(); if (!ctx || !loopBuffers[name]) return;
+    stopLoop(name);
+    var src = ctx.createBufferSource();
+    src.buffer = loopBuffers[name]; src.loop = true;
+    src.connect(ctx.destination);
+    if (recDest) src.connect(recDest);
+    src.start(); loopSources[name] = src;
+  }
+  function stopLoop(name) {
+    if (loopSources[name]) { try { loopSources[name].stop(); } catch (e) {} loopSources[name] = null; }
+  }
+  loadLoop('standby', 'assets/standby.mp3.b64');
+  loadLoop('standby2', 'assets/standby2.mp3.b64');
   var chestSe = new Audio(); chestSe.preload = 'auto';
   fetch('assets/chest.mp3.b64').then(function (r) { return r.text(); }).then(function (b) {
     chestSe.src = URL.createObjectURL(blobFromB64(b, 'audio/mpeg')); chestSe.load();
@@ -500,7 +525,7 @@
   window.__uraChestSound = function () {
     try { chestSe.currentTime = 0; var p = chestSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
     setTimeout(function () {
-      try { standbySe.currentTime = 0; var q = standbySe.play(); if (q && q.catch) q.catch(function () {}); } catch (e) {}
+      playLoop('standby');
     }, 1700);
   };
   var bothChestSe = new Audio(); bothChestSe.preload = 'auto';
@@ -515,7 +540,7 @@
     if (window.__uraStopStandby) window.__uraStopStandby();
     try { bothChestSe.currentTime = 0; var p = bothChestSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
     setTimeout(function () {
-      try { standby2Se.currentTime = 0; var q = standby2Se.play(); if (q && q.catch) q.catch(function () {}); } catch (e) {}
+      playLoop('standby2');
     }, 2760);
   };
   var finalSe = new Audio(); finalSe.preload = 'auto';
@@ -527,8 +552,7 @@
     try { finalSe.currentTime = 0; var p = finalSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
   };
   window.__uraStopStandby = function () {
-    try { standbySe.pause(); standbySe.currentTime = 0; } catch (e) {}
-    try { standby2Se.pause(); standby2Se.currentTime = 0; } catch (e) {}
+    stopLoop('standby'); stopLoop('standby2');
   };
   window.__uraEquipSound = function () {
     try { equipSe.currentTime = 0; var p = equipSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
@@ -559,7 +583,7 @@
     img.src = reverse ? LOGO_MOUSE : LOGO_CAT; img.style.transform = '';
     fx.classList.remove('fade'); fx.classList.add('show');
     try { logoSe.currentTime = 0; var lp = logoSe.play(); if (lp && lp.catch) lp.catch(function () {}); } catch (e) {}
-    card.classList.remove('flip'); card.classList.remove('zun'); card.classList.remove('out');
+    card.classList.remove('flip'); card.classList.remove('zun'); card.classList.remove('out'); card.classList.remove('ponout');
     void card.offsetWidth;
     card.classList.add('zun');
     setTimeout(function () {
