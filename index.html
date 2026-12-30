@@ -672,6 +672,12 @@
       ctx.filter = 'blur(7px) brightness(1.12) saturate(1.05)';
       drawCover(ctx, cam, W, H, facing === 'user', 1);
       ctx.restore();
+      /* 肌の凹凸・色むらをなじませる平滑化パス */
+      ctx.save();
+      ctx.globalAlpha = 0.3;
+      ctx.filter = 'blur(9px) brightness(1.04) saturate(1.02)';
+      drawCover(ctx, cam, W, H, facing === 'user', 1);
+      ctx.restore();
       ctx.filter = 'none';
     }
     if (full && mono) {
