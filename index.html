@@ -520,6 +520,32 @@
   }
   loadLoop('standby', 'assets/standby.mp3.b64');
   loadLoop('standby2', 'assets/standby2.mp3.b64');
+  var seBuffers = {};
+  function loadSe(name, file) {
+    fetch(file).then(function (r) { return r.text(); }).then(function (b) {
+      var bin = atob(b.replace(/\s/g, ''));
+      var buf = new ArrayBuffer(bin.length); var u8 = new Uint8Array(buf);
+      for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      var ctx = uraAudio(); if (!ctx) return;
+      ctx.decodeAudioData(buf, function (d) { seBuffers[name] = d; }, function () {});
+    }).catch(function () {});
+  }
+  function playSe(name) {
+    var ctx = uraAudio(); if (!ctx || !seBuffers[name]) return false;
+    if (ctx.state === 'suspended') ctx.resume();
+    var src = ctx.createBufferSource(); src.buffer = seBuffers[name];
+    var g = ctx.createGain(); g.gain.value = masterVolume;
+    src.connect(g); g.connect(ctx.destination);
+    if (recDest) g.connect(recDest);
+    src.start(); return true;
+  }
+  loadSe('logo', 'assets/logo.mp3.b64');
+  loadSe('equip', 'assets/equip.mp3.b64');
+  loadSe('chest', 'assets/chest.mp3.b64');
+  loadSe('bothchest', 'assets/bothchest.mp3.b64');
+  loadSe('final', 'assets/final.mp3.b64');
+  loadSe('exit', 'assets/exit.mp3.b64');
+  loadSe('telop', 'assets/se.mp3.b64');
   var chestSe = new Audio(); chestSe.preload = 'auto';
   fetch('assets/chest.mp3.b64').then(function (r) { return r.text(); }).then(function (b) {
     chestSe.src = URL.createObjectURL(blobFromB64(b, 'audio/mpeg')); chestSe.load();
@@ -530,7 +556,7 @@
   }).catch(function () {});
   var standbyTimers = [];
   window.__uraChestSound = function () {
-    try { chestSe.currentTime = 0; var p = chestSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    if (!playSe('chest')) { try { chestSe.currentTime = 0; var p = chestSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
     standbyTimers.push(setTimeout(function () {
       playLoop('standby');
     }, 1700));
@@ -545,7 +571,7 @@
   }).catch(function () {});
   window.__uraBothChestSound = function () {
     if (window.__uraStopStandby) window.__uraStopStandby();
-    try { bothChestSe.currentTime = 0; var p = bothChestSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    if (!playSe('bothchest')) { try { bothChestSe.currentTime = 0; var p = bothChestSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
     standbyTimers.push(setTimeout(function () {
       playLoop('standby2');
     }, 2760));
@@ -556,21 +582,21 @@
   }).catch(function () {});
   window.__uraFinalSound = function () {
     if (window.__uraStopStandby) window.__uraStopStandby();
-    try { finalSe.currentTime = 0; var p = finalSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    if (!playSe('final')) { try { finalSe.currentTime = 0; var p = finalSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
   };
   var exitSe = new Audio(); exitSe.preload = 'auto';
   fetch('assets/exit.mp3.b64').then(function (r) { return r.text(); }).then(function (b) {
     exitSe.src = URL.createObjectURL(blobFromB64(b, 'audio/mpeg')); exitSe.load();
   }).catch(function () {});
   window.__uraExitSound = function () {
-    try { exitSe.currentTime = 0; var p = exitSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    if (!playSe('exit')) { try { exitSe.currentTime = 0; var p = exitSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
   };
   window.__uraStopStandby = function () {
     standbyTimers.forEach(clearTimeout); standbyTimers = [];
     stopLoop('standby'); stopLoop('standby2');
   };
   window.__uraEquipSound = function () {
-    try { equipSe.currentTime = 0; var p = equipSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    if (!playSe('equip')) { try { equipSe.currentTime = 0; var p = equipSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
   };
   /* 変身音（合成SE・仮） */
   window.__uraHenshinSound = function () {
@@ -597,7 +623,7 @@
     if (!fx || !card || !img) return;
     img.src = reverse ? LOGO_MOUSE : LOGO_CAT; img.style.transform = '';
     fx.classList.remove('fade'); fx.classList.add('show');
-    if (!noSound) { try { logoSe.currentTime = 0; var lp = logoSe.play(); if (lp && lp.catch) lp.catch(function () {}); } catch (e) {} }
+    if (!noSound && !playSe('logo')) { try { logoSe.currentTime = 0; var lp = logoSe.play(); if (lp && lp.catch) lp.catch(function () {}); } catch (e) {} }
     card.classList.remove('flip'); card.classList.remove('zun'); card.classList.remove('out'); card.classList.remove('ponout');
     void card.offsetWidth;
     card.classList.add('zun');
@@ -811,8 +837,10 @@
        音声1.29秒が全体にかかる。 */
     if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
     assetsReady.then(function () {
-      try { se.currentTime = 0; } catch (e) {}
-      var q = se.play(); if (q && q.catch) q.catch(function () {});
+      if (!playSe('telop')) {
+        try { se.currentTime = 0; } catch (e) {}
+        var q = se.play(); if (q && q.catch) q.catch(function () {});
+      }
       return wait(150);
     }).then(function () {
       stage.classList.add('mono');         /* 狭く・白黒・縦傷線 */
