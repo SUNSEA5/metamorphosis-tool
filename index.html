@@ -54,6 +54,12 @@
   body.beauty #camSoft { opacity: .85; }
   #stage.mono #camSoft { opacity: 0; }
 
+  /* プレビューはcanvas描画（iOSで映像が細長く/小さく表示される問題回避） */
+  #preview {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    z-index: 2; pointer-events: none; background: #000;
+  }
+
   /* レターボックスの黒帯 */
   .bar {
     position: absolute; left: 0; right: 0; height: 0; background: #000; z-index: 5;
@@ -228,6 +234,7 @@
   <div id="backdrop"></div>
   <video id="cam" playsinline autoplay muted></video>
   <video id="camSoft" playsinline autoplay muted></video>
+  <canvas id="preview"></canvas>
   <div id="vignette"></div>
   <canvas id="grain" width="220" height="140"></canvas>
   <div id="scratches" aria-hidden="true">
@@ -276,6 +283,7 @@
   var stage = document.getElementById('stage');
   var cam = document.getElementById('cam');
   var camSoft = document.getElementById('camSoft');
+  var preview = document.getElementById('preview');
   var telopWrap = document.getElementById('telopWrap');
   var telop = document.getElementById('telop');
   var se = document.getElementById('se');
@@ -603,6 +611,7 @@
 
   function enterRunning(cameraOk) {
     running = true;
+    startPreview();
     startScreen.classList.add('hidden');
     controls.classList.add('show');
     if (!cameraOk) {
@@ -640,45 +649,73 @@
     ctx.drawImage(video, (W - w) / 2, (H - h) / 2, w, h);
     ctx.restore();
   }
-  function drawRecFrame() {
-    if (!recorder) return;
-    var W = recCanvas.width, H = recCanvas.height, ctx = recCtx;
+  function drawScene(ctx, W, H, full) {
     var mono = stage.classList.contains('mono');
     ctx.filter = 'none';
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-    if (telopWrap.classList.contains('show')) {
+    if (full && telopWrap.classList.contains('show')) {
       var vw = telop.videoWidth, vh = telop.videoHeight;
       if (vw && vh) {
         var r = Math.min(W / vw, H / vh);
         ctx.drawImage(telop, (W - vw * r) / 2, (H - vh * r) / 2, vw * r, vh * r);
       }
-    } else {
-      if (mono) ctx.filter = 'grayscale(1) contrast(1.22) brightness(0.94)';
-      else if (document.body.classList.contains('beauty')) ctx.filter = 'brightness(1.08) contrast(0.94) saturate(1.12)';
-      drawCover(ctx, cam, W, H, facing === 'user', mono ? 0.93 : 1);
+      return;
+    }
+    if (mono) ctx.filter = 'grayscale(1) contrast(1.22) brightness(0.94)';
+    else if (document.body.classList.contains('beauty')) ctx.filter = 'brightness(1.08) contrast(0.94) saturate(1.12)';
+    drawCover(ctx, cam, W, H, facing === 'user', mono ? 0.93 : 1);
+    ctx.filter = 'none';
+    if (!mono && document.body.classList.contains('beauty')) {
+      ctx.save();
+      ctx.globalAlpha = 0.85;
+      ctx.globalCompositeOperation = 'soft-light';
+      ctx.filter = 'blur(7px) brightness(1.12) saturate(1.05)';
+      drawCover(ctx, cam, W, H, facing === 'user', 1);
+      ctx.restore();
       ctx.filter = 'none';
-      if (!mono && document.body.classList.contains('beauty')) {
-        ctx.save();
-        ctx.globalAlpha = 0.85;
-        ctx.globalCompositeOperation = 'soft-light';
-        ctx.filter = 'blur(7px) brightness(1.12) saturate(1.05)';
-        drawCover(ctx, cam, W, H, facing === 'user', 1);
-        ctx.restore();
-        ctx.filter = 'none';
-      }
-      if (mono) {
-        var barH = H * 0.11;
-        ctx.fillStyle = '#000';
-        ctx.fillRect(0, 0, W, barH); ctx.fillRect(0, H - barH, W, barH);
-        var pos = [0.15, 0.30, 0.52, 0.75, 0.88];
-        for (var i = 0; i < pos.length; i++) {
-          ctx.fillStyle = i === 2 ? 'rgba(0,0,0,0.32)' : 'rgba(255,255,255,0.22)';
-          ctx.fillRect(W * pos[i], barH, Math.max(1, W / 960), H - barH * 2);
-        }
+    }
+    if (full && mono) {
+      var barH = H * 0.11;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, W, barH); ctx.fillRect(0, H - barH, W, barH);
+      var pos = [0.15, 0.30, 0.52, 0.75, 0.88];
+      for (var i = 0; i < pos.length; i++) {
+        ctx.fillStyle = i === 2 ? 'rgba(0,0,0,0.32)' : 'rgba(255,255,255,0.22)';
+        ctx.fillRect(W * pos[i], barH, Math.max(1, W / 960), H - barH * 2);
       }
     }
+  }
+  function drawRecFrame() {
+    if (!recorder) return;
+    drawScene(recCtx, recCanvas.width, recCanvas.height, true);
     recRaf = requestAnimationFrame(drawRecFrame);
   }
+
+  /* ---- プレビュー描画 ---- */
+  var previewCtx = preview.getContext('2d');
+  var previewStarted = false;
+  function sizePreview() {
+    var w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    var scale = Math.min(window.devicePixelRatio || 1, 2, 1600 / Math.max(w, h));
+    preview.width = Math.round(w * scale);
+    preview.height = Math.round(h * scale);
+  }
+  function drawPreview() {
+    if (!running) { previewStarted = false; return; }
+    if (preview.width !== Math.round(stage.clientWidth * Math.min(window.devicePixelRatio || 1, 2, 1600 / Math.max(stage.clientWidth, stage.clientHeight)))) sizePreview();
+    drawScene(previewCtx, preview.width, preview.height, false);
+    requestAnimationFrame(drawPreview);
+  }
+  function startPreview() {
+    if (previewStarted) return;
+    previewStarted = true;
+    sizePreview();
+    requestAnimationFrame(drawPreview);
+  }
+  window.addEventListener('resize', sizePreview);
+  window.addEventListener('orientationchange', function () { setTimeout(sizePreview, 300); });
+
   function pickMime() {
     var list = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4',
       'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
