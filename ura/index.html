@@ -527,9 +527,11 @@
   }
   function isModore(text) {
     var n = normalize(text).replace(/ー/g, '');
-    if (n.indexOf('ヒトニモド') !== -1 || n.indexOf('人に戻') !== -1) return true;
-    if (n.indexOf('モドレ') !== -1 || n.indexOf('モドッテ') !== -1) return true;
-    if (n.indexOf('ヒトニ') !== -1 && n.indexOf('モド') !== -1) return true;
+    /* 似たような音声でも反応するよう緩めに判定 */
+    if (n.indexOf('モド') !== -1 || n.indexOf('戻') !== -1) return true;
+    if (n.indexOf('ヒトニ') !== -1 || n.indexOf('人') !== -1) return true;
+    if (n.indexOf('ニモド') !== -1 || n.indexOf('モトレ') !== -1) return true;
+    if (n.indexOf('ヒト') !== -1 && n.indexOf('レ') !== -1) return true;
     return false;
   }
   function exitMyceMode() {
