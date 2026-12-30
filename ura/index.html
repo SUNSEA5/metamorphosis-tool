@@ -522,11 +522,12 @@
   fetch('assets/standby.mp3.b64').then(function (r) { return r.text(); }).then(function (b) {
     standbySe.src = URL.createObjectURL(blobFromB64(b, 'audio/mpeg')); standbySe.load();
   }).catch(function () {});
+  var standbyTimers = [];
   window.__uraChestSound = function () {
     try { chestSe.currentTime = 0; var p = chestSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
-    setTimeout(function () {
+    standbyTimers.push(setTimeout(function () {
       playLoop('standby');
-    }, 1700);
+    }, 1700));
   };
   var bothChestSe = new Audio(); bothChestSe.preload = 'auto';
   fetch('assets/bothchest.mp3.b64').then(function (r) { return r.text(); }).then(function (b) {
@@ -539,9 +540,9 @@
   window.__uraBothChestSound = function () {
     if (window.__uraStopStandby) window.__uraStopStandby();
     try { bothChestSe.currentTime = 0; var p = bothChestSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
-    setTimeout(function () {
+    standbyTimers.push(setTimeout(function () {
       playLoop('standby2');
-    }, 2760);
+    }, 2760));
   };
   var finalSe = new Audio(); finalSe.preload = 'auto';
   fetch('assets/final.mp3.b64').then(function (r) { return r.text(); }).then(function (b) {
@@ -559,6 +560,7 @@
     try { exitSe.currentTime = 0; var p = exitSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
   };
   window.__uraStopStandby = function () {
+    standbyTimers.forEach(clearTimeout); standbyTimers = [];
     stopLoop('standby'); stopLoop('standby2');
   };
   window.__uraEquipSound = function () {
