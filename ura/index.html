@@ -1187,7 +1187,7 @@ function loop(ts) {
   try { result = landmarker.detectForVideo(cam, ts); } catch (e) { return; }
   const lm = result && result.landmarks && result.landmarks[0];
   const now = performance.now();
-  const person = lm && vis(lm, 11) && vis(lm, 12) && (vis(lm, 23) || vis(lm, 24));
+  const person = lm && vis(lm, 0) && vis(lm, 11) && vis(lm, 12);
   if (!person) { personSince = 0; poseSince = 0; return; }
   if (!personSince) personSince = now;
   /* 姿を認識したらエグズ装着 */
@@ -1200,7 +1200,7 @@ function loop(ts) {
   /* 胸に片手：手首が両肩の間・肩と腰の間 */
   if (!chestDone) {
     const sx1 = Math.min(lm[11].x, lm[12].x) - 0.08, sx2 = Math.max(lm[11].x, lm[12].x) + 0.08;
-    const sy = (lm[11].y + lm[12].y) / 2, hy = ((lm[23] ? lm[23].y : sy + 0.3) + (lm[24] ? lm[24].y : sy + 0.3)) / 2;
+    const sy = (lm[11].y + lm[12].y) / 2, hy = sy + Math.abs(lm[11].x - lm[12].x) * 1.1;
     const atChest = (w) => vis(lm, w) && lm[w].x > sx1 && lm[w].x < sx2 && lm[w].y > sy - 0.05 && lm[w].y < hy;
     if (atChest(15) || atChest(16)) {
       if (!chestSince) chestSince = now;
@@ -1215,7 +1215,7 @@ function loop(ts) {
   /* 両手を胸に */
   if (!bothChestDone) {
     const sx1 = Math.min(lm[11].x, lm[12].x) - 0.08, sx2 = Math.max(lm[11].x, lm[12].x) + 0.08;
-    const sy = (lm[11].y + lm[12].y) / 2, hy = ((lm[23] ? lm[23].y : sy + 0.3) + (lm[24] ? lm[24].y : sy + 0.3)) / 2;
+    const sy = (lm[11].y + lm[12].y) / 2, hy = sy + Math.abs(lm[11].x - lm[12].x) * 1.1;
     const atChest = (w) => vis(lm, w) && lm[w].x > sx1 && lm[w].x < sx2 && lm[w].y > sy - 0.05 && lm[w].y < hy;
     if (atChest(15) && atChest(16)) {
       if (!bothChestSince) bothChestSince = now;
