@@ -450,9 +450,14 @@
       return Promise.reject(cameraApiError());
     }
     var first;
+    /* スマホでは画面の向きに合った解像度で要求する（細長表示の防止） */
+    var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    var portrait = window.innerHeight > window.innerWidth;
+    var vw = touch && portrait ? 1080 : 1920;
+    var vh = touch && portrait ? 1920 : 1080;
     try {
       first = navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        video: { facingMode: { ideal: facing }, width: { ideal: vw }, height: { ideal: vh } },
         audio: false
       });
     } catch (err) {
@@ -701,7 +706,9 @@
   var previewCtx = preview.getContext('2d');
   var previewStarted = false;
   function sizePreview() {
-    var w = stage.clientWidth, h = stage.clientHeight;
+    var vv = window.visualViewport;
+    var w = vv ? vv.width : stage.clientWidth;
+    var h = vv ? vv.height : stage.clientHeight;
     if (!w || !h) return;
     var scale = Math.min(window.devicePixelRatio || 1, 2, 1600 / Math.max(w, h));
     preview.width = Math.round(w * scale);
@@ -720,7 +727,27 @@
     requestAnimationFrame(drawPreview);
   }
   window.addEventListener('resize', sizePreview);
-  window.addEventListener('orientationchange', function () { setTimeout(sizePreview, 300); });
+  var lastPortrait = window.innerHeight > window.innerWidth;
+  var reacquireTries = 0;
+  window.addEventListener('orientationchange', function () {
+    setTimeout(sizePreview, 300);
+    var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (!touch || !running || !stream) return;
+    setTimeout(function () {
+      var portrait = window.innerHeight > window.innerWidth;
+      if (portrait === lastPortrait) return;
+      lastPortrait = portrait;
+      if (reacquireTries >= 2) return;
+      reacquireTries++;
+      stopStream();
+      cam.srcObject = null;
+      camSoft.srcObject = null;
+      requestCamera().then(function (s) {
+        reacquireTries = 0;
+        return applyStream(s);
+      }).catch(function () {});
+    }, 450);
+  });
 
   function pickMime() {
     var list = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4',
