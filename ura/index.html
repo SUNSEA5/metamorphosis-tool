@@ -467,6 +467,9 @@
   window.__uraStatus = function (html) { myceStatus = html; setStatus(); };
   window.__uraIsMyce = function () { return myceMode; };
 
+  setInterval(function () {
+    if (running && recogWanted && !recog) startRecog();
+  }, 4000);
   function startRecog() {
     if (!SR || recog) return;
     recogWanted = true;
@@ -487,6 +490,9 @@
       }
     };
     recog.onerror = function (e) {
+      if (e.error && e.error !== 'no-speech' && e.error !== 'aborted') {
+        hintEl.textContent = '音声認識エラー: ' + e.error + '（画面タップで再開）';
+      }
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
         recogWanted = false;
         hintEl.textContent = 'マイクが許可されていないため、ボタン／画面タップで発動してください';
@@ -949,7 +955,7 @@
   });
   stage.addEventListener('click', function () {
     if (!running) return;
-    if (SR && !recogWanted) { startRecog(); }
+    if (SR && !recog) { recogWanted = true; startRecog(); }
     fire();
   });
 })();
