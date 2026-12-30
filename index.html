@@ -60,6 +60,8 @@
     position: absolute; inset: 0; width: 100%; height: 100%;
     z-index: 2; pointer-events: none; background: #000;
   }
+  /* 映像はプレビューcanvasで描くので、元のvideo要素は見せない */
+  #cam, #camSoft { opacity: 0 !important; }
 
   /* レターボックスの黒帯 */
   .bar {
