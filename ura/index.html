@@ -1062,9 +1062,9 @@
         if (el > 1900) sc = Math.max(0.2, 1 - (el - 1900) / 700 * 0.8);
         var size = Math.min(W, H) * 0.62 * sc;
         ctx.save();
-        if (limg.style.transform.indexOf('scaleX(-1)') !== -1) {
-          ctx.translate(W / 2, 0); ctx.scale(-1, 1); ctx.translate(-W / 2, 0);
-        }
+        ctx.beginPath();
+        ctx.arc(W / 2, H / 2, size / 2, 0, Math.PI * 2);
+        ctx.clip();
         ctx.drawImage(limg, (W - size) / 2, (H - size) / 2, size, size);
         ctx.restore();
       }
