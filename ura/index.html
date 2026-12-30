@@ -190,7 +190,7 @@
 
 
   /* 録画ボタン・REC表示 */
-  #recBtn, #beautyBtn, #nezumiBtn {
+  #recBtn, #beautyBtn {
     min-width: 52px; min-height: 52px; padding: 10px 14px; font-size: 14px; letter-spacing: .1em;
     color: #ddd6c4; background: rgba(10,10,10,.72); border: 1px solid #6d685c; border-radius: 2px;
     backdrop-filter: blur(4px);
@@ -272,7 +272,6 @@
   <div id="status"></div>
   <div class="btnRow">
     <button id="fireBtn" type="button">形質転換</button>
-    <button id="nezumiBtn" type="button">ねずみさん</button>
     <button id="flipBtn" type="button" aria-label="カメラ切替">切替</button>
     <button id="recBtn" type="button" aria-label="録画">● 録画</button>
     <button id="beautyBtn" type="button" class="on" aria-label="顔補正">補正</button>
@@ -935,7 +934,6 @@
     beautyBtn.classList.toggle('on', on);
   });
   fireBtn.addEventListener('click', function (e) { e.stopPropagation(); fire(); });
-  document.getElementById('nezumiBtn').addEventListener('click', function (e) { e.stopPropagation(); enterMyceMode(); });
   flipBtn.addEventListener('click', function (e) {
     e.stopPropagation();
     if (!running || firing) return;
