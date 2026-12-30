@@ -317,6 +317,9 @@
     <button id="flipBtn" type="button" aria-label="カメラ切替">切替</button>
     <button id="recBtn" type="button" aria-label="録画">● 録画</button>
     <button id="beautyBtn" type="button" class="on" aria-label="顔補正">補正</button>
+    <label style="color:#d8d2c0;font-size:13px;display:flex;align-items:center;gap:4px;">音量
+      <input id="volSlider" type="range" min="0" max="100" value="80" style="width:90px;" aria-label="音量" />
+    </label>
   </div>
   <div id="hint"></div>
 </div>
@@ -490,7 +493,8 @@
     equipSe.src = URL.createObjectURL(blobFromB64(b, 'audio/mpeg')); equipSe.load();
   }).catch(function () {});
   /* 待機音はWebAudioで継ぎ目なくループ */
-  var loopBuffers = {}, loopSources = {};
+  var loopBuffers = {}, loopSources = {}, loopGains = {};
+  var masterVolume = 0.8;
   function loadLoop(name, file) {
     fetch(file).then(function (r) { return r.text(); }).then(function (b) {
       var bin = atob(b.replace(/\s/g, ''));
@@ -505,7 +509,9 @@
     stopLoop(name);
     var src = ctx.createBufferSource();
     src.buffer = loopBuffers[name]; src.loop = true;
-    src.connect(ctx.destination);
+    var g = ctx.createGain(); g.gain.value = masterVolume;
+    src.connect(g); g.connect(ctx.destination);
+    loopGains[name] = g;
     if (recDest) src.connect(recDest);
     src.start(); loopSources[name] = src;
   }
@@ -858,8 +864,19 @@
     });
     var ctx = uraAudio(); if (ctx && ctx.state === 'suspended') ctx.resume();
   }
+  var volSlider = document.getElementById('volSlider');
+  function applyVolume() {
+    masterVolume = volSlider ? volSlider.value / 100 : 0.8;
+    [logoSe, equipSe, chestSe, bothChestSe, finalSe, exitSe, se].forEach(function (a) {
+      try { a.volume = masterVolume; } catch (e) {}
+    });
+    Object.keys(loopGains).forEach(function (k) {
+      if (loopGains[k]) loopGains[k].gain.value = masterVolume;
+    });
+  }
+  if (volSlider) volSlider.addEventListener('input', applyVolume);
   startBtn.addEventListener('click', function (e) {
-    unlockAudios();
+    unlockAudios(); applyVolume();
     e.stopPropagation();
     if (running) return;
     /* 押した瞬間に必ず反応を返す */
