@@ -384,15 +384,17 @@
     return s;
   }
   var PATTERNS = [
-    'メタモルフォシス', 'メタモルフォーシス', 'メタモルフォウシス',
-    'メタモルフォージス', 'メタモルフォシ', 'メタモルフォ',
-    'metamorphosis', '形質転換'
+    'メタモル', 'モルフォ', 'フォシス', 'フォージス',
+    'metamorph', '形質', '転換'
   ];
   function isChant(text) {
-    var n = normalize(text);
+    var n = normalize(text).replace(/ー/g, '');
     for (var i = 0; i < PATTERNS.length; i++) {
       if (n.indexOf(PATTERNS[i]) !== -1) return true;
     }
+    /* 似たような音声でも反応するよう緩めに判定 */
+    if (n.indexOf('メタモ') !== -1 && n.indexOf('フォ') !== -1) return true;
+    if (n.indexOf('メタ') !== -1 && n.indexOf('シス') !== -1) return true;
     return false;
   }
 
