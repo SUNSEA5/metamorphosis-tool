@@ -513,6 +513,14 @@
       try { standby2Se.currentTime = 0; var q = standby2Se.play(); if (q && q.catch) q.catch(function () {}); } catch (e) {}
     }, 2760);
   };
+  var finalSe = new Audio(); finalSe.preload = 'auto';
+  fetch('assets/final.mp3.b64').then(function (r) { return r.text(); }).then(function (b) {
+    finalSe.src = URL.createObjectURL(blobFromB64(b, 'audio/mpeg')); finalSe.load();
+  }).catch(function () {});
+  window.__uraFinalSound = function () {
+    if (window.__uraStopStandby) window.__uraStopStandby();
+    try { finalSe.currentTime = 0; var p = finalSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+  };
   window.__uraStopStandby = function () {
     try { standbySe.pause(); standbySe.currentTime = 0; } catch (e) {}
     try { standby2Se.pause(); standby2Se.currentTime = 0; } catch (e) {}
@@ -557,6 +565,20 @@
     setTimeout(function () { card.classList.add('out'); fx.classList.add('fade'); }, 2100);
     setTimeout(function () { fx.classList.remove('show'); fx.classList.remove('fade'); }, 2600);
   }
+  function playMousePon() {
+    var fx = document.getElementById('logoFx');
+    var card = document.getElementById('logoCard');
+    var img = document.getElementById('logoImg');
+    if (!fx || !card || !img) return;
+    img.src = LOGO_MOUSE; img.style.transform = '';
+    fx.classList.remove('fade'); fx.classList.add('show');
+    card.classList.remove('flip'); card.classList.remove('zun'); card.classList.remove('out');
+    void card.offsetWidth;
+    card.classList.add('zun');
+    setTimeout(function () { card.classList.add('out'); fx.classList.add('fade'); }, 1400);
+    setTimeout(function () { fx.classList.remove('show'); fx.classList.remove('fade'); }, 1900);
+  }
+  window.__uraMousePon = playMousePon;
   function isModore(text) {
     var n = normalize(text).replace(/ー/g, '');
     /* 似たような音声でも反応するよう緩めに判定 */
@@ -1084,7 +1106,7 @@
 
 <script type="module">
 /* 裏モード：ポーズ認識（MediaPipe Pose Landmarker） */
-let landmarker = null, poseRunning = false, equipped = false, chestDone = false, chestSince = 0, bothChestDone = false, bothChestSince = 0;
+let landmarker = null, poseRunning = false, equipped = false, chestDone = false, chestSince = 0, bothChestDone = false, bothChestSince = 0, finalArmed = false, finalDone = false, finalSince = 0;
 let personSince = 0, poseSince = 0, lastDetect = 0, lastHenshinAt = 0;
 const cam = document.getElementById('cam');
 
@@ -1147,27 +1169,32 @@ function loop(ts) {
       if (now - bothChestSince > 350) {
         bothChestDone = true;
         window.__uraBothChestSound && window.__uraBothChestSound();
-        window.__uraStatus && window.__uraStatus('<span class="dot"></span>待機中… 両手を頭の上へ');
+        window.__uraStatus && window.__uraStatus('<span class="dot"></span>待機中… もう一度両手を胸に');
       }
     } else bothChestSince = 0;
     return;
   }
-  /* 変身ポーズ：両手首が鼻より上 */
-  const pose = vis(lm, 15) && vis(lm, 16) && lm[15].y < lm[0].y && lm[16].y < lm[0].y;
-  if (!pose) { poseSince = 0; return; }
-  if (!poseSince) poseSince = now;
-  if (now - poseSince > 400 && now - lastHenshinAt > 4000) {
-    lastHenshinAt = now; poseSince = 0;
-    window.__uraStopStandby && window.__uraStopStandby();
-    window.__uraHenshinSound && window.__uraHenshinSound();
+  /* 最後にまた両手を胸に → 変身完了 */
+  if (finalDone) return;
+  const sx1 = Math.min(lm[11].x, lm[12].x) - 0.08, sx2 = Math.max(lm[11].x, lm[12].x) + 0.08;
+  const sy = (lm[11].y + lm[12].y) / 2, hy = ((lm[23] ? lm[23].y : sy + 0.3) + (lm[24] ? lm[24].y : sy + 0.3)) / 2;
+  const atChest = (w) => vis(lm, w) && lm[w].x > sx1 && lm[w].x < sx2 && lm[w].y > sy - 0.05 && lm[w].y < hy;
+  const both = atChest(15) && atChest(16);
+  if (!both) { finalArmed = true; finalSince = 0; return; }
+  if (!finalArmed) return;
+  if (!finalSince) finalSince = now;
+  if (now - finalSince > 350 && now - lastHenshinAt > 4000) {
+    lastHenshinAt = now; finalDone = true;
+    window.__uraFinalSound && window.__uraFinalSound();
+    window.__uraMousePon && window.__uraMousePon();
     window.__uraStatus && window.__uraStatus('<span class="dot"></span>形質転換！');
-    setTimeout(() => window.__uraFire && window.__uraFire(), 650);
+    setTimeout(() => window.__uraFire && window.__uraFire(), 1500);
   }
 }
 
 window.__uraStartPose = async function () {
   if (poseRunning) return;
-  poseRunning = true; equipped = false; chestDone = false; chestSince = 0; bothChestDone = false; bothChestSince = 0; personSince = 0; poseSince = 0;
+  poseRunning = true; equipped = false; chestDone = false; chestSince = 0; bothChestDone = false; bothChestSince = 0; finalArmed = false; finalDone = false; finalSince = 0; personSince = 0; poseSince = 0;
   try {
     if (!landmarker) await initPose();
     requestAnimationFrame(loop);
