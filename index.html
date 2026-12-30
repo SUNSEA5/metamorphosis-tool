@@ -16,7 +16,7 @@
   }
   button { font-family: inherit; cursor: pointer; }
 
-  #stage { position: fixed; inset: 0; background: #000; overflow: hidden; }
+  #stage { position: fixed; top: 0; left: 0; right: 0; height: var(--app-height, 100dvh); background: #000; overflow: hidden; }
   /* カメラが無い時の背景 */
   #backdrop {
     position: absolute; inset: 0;
@@ -153,7 +153,8 @@
 
   /* 操作バー */
   #controls {
-    position: absolute; left: 0; right: 0; bottom: 0; z-index: 8;
+    position: fixed; left: 0; right: 0; z-index: 8;
+    top: var(--app-height, 100dvh); transform: translateY(-100%);
     display: none; flex-direction: column; align-items: center; gap: 10px;
     padding: 14px 16px 20px;
     background: linear-gradient(to top, rgba(0,0,0,.72), transparent);
@@ -747,8 +748,19 @@
     sizePreview();
     requestAnimationFrame(drawPreview);
   }
-  window.addEventListener('resize', sizePreview);
-  window.addEventListener('orientationchange', function () { setTimeout(sizePreview, 300); });
+  function fitAppHeight() {
+    var vv = window.visualViewport;
+    var h = vv ? vv.height : window.innerHeight;
+    if (h) document.documentElement.style.setProperty('--app-height', h + 'px');
+    window.scrollTo(0, 0);
+    sizePreview();
+  }
+  window.addEventListener('resize', fitAppHeight);
+  window.addEventListener('orientationchange', function () {
+    fitAppHeight(); setTimeout(fitAppHeight, 300); setTimeout(fitAppHeight, 800);
+  });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', fitAppHeight);
+  fitAppHeight();
 
   function pickMime() {
     var list = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4',
