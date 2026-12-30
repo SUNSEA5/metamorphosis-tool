@@ -24,7 +24,7 @@
       radial-gradient(ellipse 90% 65% at 50% 42%, #2b2b2e 0%, #141416 55%, #000 100%);
   }
   #cam {
-    position: absolute; inset: 0; width: 100%; height: 100%;
+    position: absolute; left: 0; top: 0; width: 100%; height: 100%;
     object-fit: cover; background: transparent;
     transition: filter .1s ease, transform .15s cubic-bezier(.22,.8,.3,1);
     will-change: filter, transform;
@@ -421,8 +421,13 @@
     }
     var first;
     try {
+      var portrait = window.innerHeight > window.innerWidth;
       first = navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        video: {
+          facingMode: { ideal: facing },
+          width: { ideal: portrait ? 1080 : 1920 },
+          height: { ideal: portrait ? 1920 : 1080 }
+        },
         audio: false
       });
     } catch (err) {
@@ -436,12 +441,35 @@
       return navigator.mediaDevices.getUserMedia({ video: true, audio: false });
     });
   }
+
+  /* iOS Safari はストリーム切替時に object-fit: cover が効かず
+     映像が小さく表示されることがあるため、実寸で cover 配置する */
+  function fitCam() {
+    var vw = cam.videoWidth, vh = cam.videoHeight;
+    var sw = stage.clientWidth, sh = stage.clientHeight;
+    if (!vw || !vh || !sw || !sh) return;
+    var r = Math.max(sw / vw, sh / vh);
+    var w = Math.ceil(vw * r), h = Math.ceil(vh * r);
+    cam.style.width = w + 'px';
+    cam.style.height = h + 'px';
+    cam.style.left = Math.round((sw - w) / 2) + 'px';
+    cam.style.top = Math.round((sh - h) / 2) + 'px';
+  }
+  cam.addEventListener('loadedmetadata', fitCam);
+  cam.addEventListener('resize', fitCam);
+  window.addEventListener('resize', fitCam);
+  window.addEventListener('orientationchange', function () { setTimeout(fitCam, 300); });
+
   function applyStream(s) {
     stopStream();
     stream = s;
     cam.srcObject = s;
     cam.classList.toggle('mirror', facing === 'user');
-    return cam.play().catch(function () {});
+    var played = cam.play().catch(function () {});
+    fitCam();
+    setTimeout(fitCam, 100);
+    setTimeout(fitCam, 500);
+    return played;
   }
   function describeError(err) {
     var name = (err && err.name) || 'Error';
