@@ -1284,7 +1284,7 @@ function loop(ts) {
   if (!personSince) personSince = now;
   /* 姿を認識したらエグズ装着 */
   if (!equipped && now - personSince > 500) {
-    equipped = true;
+    equipped = true; stageAt = now; chestSince = 0;
     window.__uraEquipSound && window.__uraEquipSound();
     window.__uraStatus && window.__uraStatus('<span class="dot"></span>エグズ装着！ 胸に片手を');
   }
@@ -1296,7 +1296,7 @@ function loop(ts) {
     const atChest = (w) => vis(lm, w) && lm[w].x > sx1 && lm[w].x < sx2 && lm[w].y > sy - 0.05 && lm[w].y < hy;
     if (atChest(15) || atChest(16)) {
       if (!chestSince) chestSince = now;
-      if (now - chestSince > 600) {
+      if (now - chestSince > 600 && now - stageAt > 2500) {
         chestDone = true; stageAt = now;
         window.__uraChestSound && window.__uraChestSound();
         window.__uraStatus && window.__uraStatus('<span class="dot"></span>待機中… 両手を胸に');
