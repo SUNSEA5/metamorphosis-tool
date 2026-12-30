@@ -13,7 +13,6 @@
   body {
     margin: 0; background: #000; color: #e8e4da; overflow: hidden;
     font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
-    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
   }
   button { font-family: inherit; cursor: pointer; }
 
@@ -156,7 +155,7 @@
   #controls {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 8;
     display: none; flex-direction: column; align-items: center; gap: 10px;
-    padding: 14px 16px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    padding: 14px 16px 20px;
     background: linear-gradient(to top, rgba(0,0,0,.72), transparent);
     transition: opacity .3s ease;
   }
