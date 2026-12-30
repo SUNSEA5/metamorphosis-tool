@@ -529,6 +529,7 @@
     var n = normalize(text).replace(/ー/g, '');
     /* 似たような音声でも反応するよう緩めに判定 */
     if (n.indexOf('モド') !== -1 || n.indexOf('戻') !== -1) return true;
+    if (n.indexOf('mode') !== -1 || n.indexOf('モオド') !== -1) return true;
     if (n.indexOf('ヒトニ') !== -1 || n.indexOf('人') !== -1) return true;
     if (n.indexOf('ニモド') !== -1 || n.indexOf('モトレ') !== -1) return true;
     if (n.indexOf('ヒト') !== -1 && n.indexOf('レ') !== -1) return true;
