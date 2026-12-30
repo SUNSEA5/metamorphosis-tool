@@ -1103,7 +1103,7 @@ function loop(ts) {
   if (!equipped && now - personSince > 500) {
     equipped = true;
     window.__uraEquipSound && window.__uraEquipSound();
-    window.__uraStatus && window.__uraStatus('<span class="dot"></span>エグズ装着！ 両手を頭の上へ');
+    window.__uraStatus && window.__uraStatus('<span class="dot"></span>エグズ装着！ 胸に片手を');
   }
   if (!equipped) return;
   /* 胸に片手：手首が両肩の間・肩と腰の間 */
