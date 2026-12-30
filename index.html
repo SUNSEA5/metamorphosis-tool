@@ -450,11 +450,9 @@
       return Promise.reject(cameraApiError());
     }
     var first;
-    /* スマホでは画面の向きに合った解像度で要求する（細長表示の防止） */
-    var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    var portrait = window.innerHeight > window.innerWidth;
-    var vw = touch && portrait ? 1080 : 1920;
-    var vh = touch && portrait ? 1920 : 1080;
+    /* 4:3で要求すると縦画面でも画角が広く、寄りすぎない */
+    var vw = 1440;
+    var vh = 1080;
     try {
       first = navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: facing }, width: { ideal: vw }, height: { ideal: vh } },
@@ -727,27 +725,7 @@
     requestAnimationFrame(drawPreview);
   }
   window.addEventListener('resize', sizePreview);
-  var lastPortrait = window.innerHeight > window.innerWidth;
-  var reacquireTries = 0;
-  window.addEventListener('orientationchange', function () {
-    setTimeout(sizePreview, 300);
-    var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    if (!touch || !running || !stream) return;
-    setTimeout(function () {
-      var portrait = window.innerHeight > window.innerWidth;
-      if (portrait === lastPortrait) return;
-      lastPortrait = portrait;
-      if (reacquireTries >= 2) return;
-      reacquireTries++;
-      stopStream();
-      cam.srcObject = null;
-      camSoft.srcObject = null;
-      requestCamera().then(function (s) {
-        reacquireTries = 0;
-        return applyStream(s);
-      }).catch(function () {});
-    }, 450);
-  });
+  window.addEventListener('orientationchange', function () { setTimeout(sizePreview, 300); });
 
   function pickMime() {
     var list = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4',
