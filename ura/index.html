@@ -551,6 +551,13 @@
     if (window.__uraStopStandby) window.__uraStopStandby();
     try { finalSe.currentTime = 0; var p = finalSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
   };
+  var exitSe = new Audio(); exitSe.preload = 'auto';
+  fetch('assets/exit.mp3.b64').then(function (r) { return r.text(); }).then(function (b) {
+    exitSe.src = URL.createObjectURL(blobFromB64(b, 'audio/mpeg')); exitSe.load();
+  }).catch(function () {});
+  window.__uraExitSound = function () {
+    try { exitSe.currentTime = 0; var p = exitSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+  };
   window.__uraStopStandby = function () {
     stopLoop('standby'); stopLoop('standby2');
   };
@@ -575,14 +582,14 @@
       if (im.decode) im.decode().catch(function () {});
     });
   })();
-  function playLogoFx(reverse) {
+  function playLogoFx(reverse, noSound) {
     var fx = document.getElementById('logoFx');
     var card = document.getElementById('logoCard');
     var img = document.getElementById('logoImg');
     if (!fx || !card || !img) return;
     img.src = reverse ? LOGO_MOUSE : LOGO_CAT; img.style.transform = '';
     fx.classList.remove('fade'); fx.classList.add('show');
-    try { logoSe.currentTime = 0; var lp = logoSe.play(); if (lp && lp.catch) lp.catch(function () {}); } catch (e) {}
+    if (!noSound) { try { logoSe.currentTime = 0; var lp = logoSe.play(); if (lp && lp.catch) lp.catch(function () {}); } catch (e) {} }
     card.classList.remove('flip'); card.classList.remove('zun'); card.classList.remove('out'); card.classList.remove('ponout');
     void card.offsetWidth;
     card.classList.add('zun');
@@ -636,7 +643,8 @@
     if (!myceMode || !running) return;
     myceMode = false;
     document.body.classList.remove('myce');
-    playLogoFx(true);
+    playLogoFx(true, true);
+    if (window.__uraExitSound) window.__uraExitSound();
     if (window.__uraStopStandby) window.__uraStopStandby();
     myceStatus = ''; setStatus();
   }
