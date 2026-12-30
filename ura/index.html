@@ -584,6 +584,20 @@
     setTimeout(function () { fx.classList.remove('show'); fx.classList.remove('fade'); }, 1900);
   }
   window.__uraMousePon = playMousePon;
+  function isHenshin(text) {
+    var n = normalize(text).replace(/ー/g, '');
+    if (n.indexOf('ヘンシン') !== -1 || n.indexOf('変身') !== -1) return true;
+    if (n.indexOf('返信') !== -1 || n.indexOf('ヘンシ') !== -1) return true;
+    return false;
+  }
+  var henshinDone = false;
+  function doHenshin() {
+    if (!myceMode || henshinDone) return;
+    henshinDone = true;
+    if (window.__uraFinalSound) window.__uraFinalSound();
+    if (window.__uraMousePon) window.__uraMousePon();
+    myceStatus = '<span class="dot"></span>変身完了！'; setStatus();
+  }
   function isModore(text) {
     var n = normalize(text).replace(/ー/g, '');
     /* 似たような音声でも反応するよう緩めに判定 */
@@ -604,7 +618,7 @@
   }
   function enterMyceMode() {
     if (myceMode || !running) return;
-    myceMode = true;
+    myceMode = true; henshinDone = false;
     document.body.classList.add('myce');
     playLogoFx();
     myceStatus = '<span class="dot"></span>マイスモード：姿を認識中…'; setStatus();
@@ -633,7 +647,8 @@
           if (a === 0 && text.trim()) { lastHeard = text.trim(); setStatus(); }
           if (isModore(text)) { exitMyceMode(); return; }
           if (isNezumi(text)) { enterMyceMode(); return; }
-          if (!firing && isChant(text)) { fire(); return; }
+          if (myceMode && isHenshin(text)) { doHenshin(); return; }
+          if (!myceMode && !firing && isChant(text)) { fire(); return; }
         }
       }
     };
@@ -1111,7 +1126,7 @@
 
 <script type="module">
 /* 裏モード：ポーズ認識（MediaPipe Pose Landmarker） */
-let landmarker = null, poseRunning = false, equipped = false, chestDone = false, chestSince = 0, bothChestDone = false, bothChestSince = 0, finalArmed = false, finalDone = false, finalSince = 0;
+let landmarker = null, poseRunning = false, equipped = false, chestDone = false, chestSince = 0, bothChestDone = false, bothChestSince = 0, finalArmed = false, finalDone = false, finalSince = 0, stageAt = 0;
 let personSince = 0, poseSince = 0, lastDetect = 0, lastHenshinAt = 0;
 const cam = document.getElementById('cam');
 
@@ -1156,8 +1171,8 @@ function loop(ts) {
     const atChest = (w) => vis(lm, w) && lm[w].x > sx1 && lm[w].x < sx2 && lm[w].y > sy - 0.05 && lm[w].y < hy;
     if (atChest(15) || atChest(16)) {
       if (!chestSince) chestSince = now;
-      if (now - chestSince > 350) {
-        chestDone = true;
+      if (now - chestSince > 600) {
+        chestDone = true; stageAt = now;
         window.__uraChestSound && window.__uraChestSound();
         window.__uraStatus && window.__uraStatus('<span class="dot"></span>待機中… 両手を胸に');
       }
@@ -1171,35 +1186,21 @@ function loop(ts) {
     const atChest = (w) => vis(lm, w) && lm[w].x > sx1 && lm[w].x < sx2 && lm[w].y > sy - 0.05 && lm[w].y < hy;
     if (atChest(15) && atChest(16)) {
       if (!bothChestSince) bothChestSince = now;
-      if (now - bothChestSince > 350) {
-        bothChestDone = true;
+      if (now - bothChestSince > 600 && now - stageAt > 2500) {
+        bothChestDone = true; stageAt = now;
         window.__uraBothChestSound && window.__uraBothChestSound();
-        window.__uraStatus && window.__uraStatus('<span class="dot"></span>待機中… もう一度両手を胸に');
+        window.__uraStatus && window.__uraStatus('<span class="dot"></span>待機中… 「変身」と言って');
       }
     } else bothChestSince = 0;
     return;
   }
-  /* 最後にまた両手を胸に → 変身完了 */
-  if (finalDone) return;
-  const sx1 = Math.min(lm[11].x, lm[12].x) - 0.08, sx2 = Math.max(lm[11].x, lm[12].x) + 0.08;
-  const sy = (lm[11].y + lm[12].y) / 2, hy = ((lm[23] ? lm[23].y : sy + 0.3) + (lm[24] ? lm[24].y : sy + 0.3)) / 2;
-  const atChest = (w) => vis(lm, w) && lm[w].x > sx1 && lm[w].x < sx2 && lm[w].y > sy - 0.05 && lm[w].y < hy;
-  const both = atChest(15) && atChest(16);
-  if (!both) { finalArmed = true; finalSince = 0; return; }
-  if (!finalArmed) return;
-  if (!finalSince) finalSince = now;
-  if (now - finalSince > 350 && now - lastHenshinAt > 4000) {
-    lastHenshinAt = now; finalDone = true;
-    window.__uraFinalSound && window.__uraFinalSound();
-    window.__uraMousePon && window.__uraMousePon();
-    window.__uraStatus && window.__uraStatus('<span class="dot"></span>形質転換！');
-    setTimeout(() => window.__uraFire && window.__uraFire(), 1500);
-  }
+  /* 変身は「変身」の声で */
+  return;
 }
 
 window.__uraStartPose = async function () {
   if (poseRunning) return;
-  poseRunning = true; equipped = false; chestDone = false; chestSince = 0; bothChestDone = false; bothChestSince = 0; finalArmed = false; finalDone = false; finalSince = 0; personSince = 0; poseSince = 0;
+  poseRunning = true; equipped = false; chestDone = false; chestSince = 0; bothChestDone = false; bothChestSince = 0; finalArmed = false; finalDone = false; finalSince = 0; stageAt = 0; personSince = 0; poseSince = 0;
   try {
     if (!landmarker) await initPose();
     requestAnimationFrame(loop);
