@@ -41,6 +41,19 @@
   #stage.mono #cam.mirror { transform: scaleX(-1) scale(.93); }
   #stage.mono #backdrop { filter: grayscale(1) contrast(1.2); }
 
+
+  /* 美肌加工：ぼかした映像を柔らかく重ねて肌をなめらかに見せる */
+  #camSoft {
+    position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    object-fit: cover; background: transparent; pointer-events: none;
+    opacity: 0; mix-blend-mode: soft-light;
+    filter: blur(7px) brightness(1.12) saturate(1.05);
+    transition: opacity .25s ease, transform .15s cubic-bezier(.22,.8,.3,1);
+  }
+  #camSoft.mirror { transform: scaleX(-1); }
+  body.beauty #camSoft { opacity: .85; }
+  #stage.mono #camSoft { opacity: 0; }
+
   /* レターボックスの黒帯 */
   .bar {
     position: absolute; left: 0; right: 0; height: 0; background: #000; z-index: 5;
@@ -213,6 +226,7 @@
 <div id="stage">
   <div id="backdrop"></div>
   <video id="cam" playsinline autoplay muted></video>
+  <video id="camSoft" playsinline autoplay muted></video>
   <div id="vignette"></div>
   <canvas id="grain" width="220" height="140"></canvas>
   <div id="scratches" aria-hidden="true">
@@ -260,6 +274,7 @@
 (function () {
   var stage = document.getElementById('stage');
   var cam = document.getElementById('cam');
+  var camSoft = document.getElementById('camSoft');
   var telopWrap = document.getElementById('telopWrap');
   var telop = document.getElementById('telop');
   var se = document.getElementById('se');
@@ -460,6 +475,10 @@
     cam.style.height = h + 'px';
     cam.style.left = Math.round((sw - w) / 2) + 'px';
     cam.style.top = Math.round((sh - h) / 2) + 'px';
+    camSoft.style.width = w + 'px';
+    camSoft.style.height = h + 'px';
+    camSoft.style.left = cam.style.left;
+    camSoft.style.top = cam.style.top;
   }
   cam.addEventListener('loadedmetadata', fitCam);
   cam.addEventListener('resize', fitCam);
@@ -470,7 +489,10 @@
     stopStream();
     stream = s;
     cam.srcObject = s;
+    camSoft.srcObject = s;
+    camSoft.play().catch(function () {});
     cam.classList.toggle('mirror', facing === 'user');
+    camSoft.classList.toggle('mirror', facing === 'user');
     var played = cam.play().catch(function () {});
     fitCam();
     setTimeout(fitCam, 100);
@@ -655,6 +677,15 @@
       else if (document.body.classList.contains('beauty')) ctx.filter = 'brightness(1.08) contrast(0.94) saturate(1.12)';
       drawCover(ctx, cam, W, H, facing === 'user', mono ? 0.93 : 1);
       ctx.filter = 'none';
+      if (!mono && document.body.classList.contains('beauty')) {
+        ctx.save();
+        ctx.globalAlpha = 0.85;
+        ctx.globalCompositeOperation = 'soft-light';
+        ctx.filter = 'blur(7px) brightness(1.12) saturate(1.05)';
+        drawCover(ctx, cam, W, H, facing === 'user', 1);
+        ctx.restore();
+        ctx.filter = 'none';
+      }
       if (mono) {
         var barH = H * 0.11;
         ctx.fillStyle = '#000';
