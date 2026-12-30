@@ -506,12 +506,12 @@
       if (im.decode) im.decode().catch(function () {});
     });
   })();
-  function playLogoFx() {
+  function playLogoFx(reverse) {
     var fx = document.getElementById('logoFx');
     var card = document.getElementById('logoCard');
     var img = document.getElementById('logoImg');
     if (!fx || !card || !img) return;
-    img.src = LOGO_CAT; img.style.transform = '';
+    img.src = reverse ? LOGO_MOUSE : LOGO_CAT; img.style.transform = '';
     fx.classList.remove('fade'); fx.classList.add('show');
     try { logoSe.currentTime = 0; var lp = logoSe.play(); if (lp && lp.catch) lp.catch(function () {}); } catch (e) {}
     card.classList.remove('flip'); card.classList.remove('zun'); card.classList.remove('out');
@@ -520,10 +520,24 @@
     setTimeout(function () {
       card.classList.remove('zun'); void card.offsetWidth;
       card.classList.add('flip');
-      setTimeout(function () { img.src = LOGO_MOUSE; img.style.transform = 'scaleX(-1)'; }, 400);
+      setTimeout(function () { img.src = reverse ? LOGO_CAT : LOGO_MOUSE; img.style.transform = 'scaleX(-1)'; }, 400);
     }, 850);
     setTimeout(function () { card.classList.add('out'); fx.classList.add('fade'); }, 2100);
     setTimeout(function () { fx.classList.remove('show'); fx.classList.remove('fade'); }, 2600);
+  }
+  function isModore(text) {
+    var n = normalize(text).replace(/ー/g, '');
+    if (n.indexOf('ヒトニモド') !== -1 || n.indexOf('人に戻') !== -1) return true;
+    if (n.indexOf('モドレ') !== -1 || n.indexOf('モドッテ') !== -1) return true;
+    if (n.indexOf('ヒトニ') !== -1 && n.indexOf('モド') !== -1) return true;
+    return false;
+  }
+  function exitMyceMode() {
+    if (!myceMode || !running) return;
+    myceMode = false;
+    document.body.classList.remove('myce');
+    playLogoFx(true);
+    myceStatus = ''; setStatus();
   }
   function enterMyceMode() {
     if (myceMode || !running) return;
@@ -554,6 +568,7 @@
         for (var a = 0; a < res.length; a++) {
           var text = res[a].transcript;
           if (a === 0 && text.trim()) { lastHeard = text.trim(); setStatus(); }
+          if (isModore(text)) { exitMyceMode(); return; }
           if (isNezumi(text)) { enterMyceMode(); return; }
           if (!firing && isChant(text)) { fire(); return; }
         }
