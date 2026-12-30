@@ -26,7 +26,7 @@
   #cam {
     position: absolute; inset: 0; width: 100%; height: 100%;
     object-fit: cover; background: transparent;
-    transition: filter .38s ease, transform .48s cubic-bezier(.22,.8,.3,1);
+    transition: filter .1s ease, transform .15s cubic-bezier(.22,.8,.3,1);
     will-change: filter, transform;
   }
   #cam.mirror { transform: scaleX(-1); }
@@ -41,7 +41,7 @@
   /* レターボックスの黒帯 */
   .bar {
     position: absolute; left: 0; right: 0; height: 0; background: #000; z-index: 5;
-    transition: height .48s cubic-bezier(.22,.8,.3,1);
+    transition: height .15s cubic-bezier(.22,.8,.3,1);
   }
   #barTop { top: 0; } #barBottom { bottom: 0; }
   #stage.mono .bar { height: 11vh; height: 11dvh; }
@@ -50,11 +50,11 @@
   #grain {
     position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4;
     opacity: 0; pointer-events: none; image-rendering: pixelated;
-    mix-blend-mode: screen; transition: opacity .25s ease;
+    mix-blend-mode: screen; transition: opacity .08s ease;
   }
   #stage.mono #grain { opacity: .1; }
   /* フィルムの傷線：固定位置の細い縦線がうっすら入る */
-  #scratches { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .25s ease; }
+  #scratches { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .08s ease; }
   #stage.mono #scratches { opacity: 1; }
   .scratch {
     position: absolute; top: 0; bottom: 0; width: 1px;
@@ -82,7 +82,7 @@
   /* テロップ映像 */
   #telopWrap {
     position: absolute; inset: 0; z-index: 6; background: #000;
-    opacity: 0; visibility: hidden; transition: opacity .12s ease;
+    opacity: 0; visibility: hidden; transition: opacity .05s ease;
   }
   #telopWrap.show { opacity: 1; visibility: visible; }
   #telop { width: 100%; height: 100%; object-fit: contain; display: block; }
@@ -423,22 +423,28 @@
     firing = true;
     document.body.classList.add('firing');
     grainOn();
-    stage.classList.add('mono');           /* 狭く・白黒・ノイズ */
-    Promise.all([wait(500), assetsReady]).then(function () {
-      /* テロップ＋音 */
+    /* 本編のテンポ: 音が先に始まり、約0.15秒後に白黒＋黒帯へカット。
+       白黒は約0.2秒、テロップ約0.67秒、白黒へ戻って約0.18秒でカラー復帰。
+       音声1.29秒が全体にかかる。 */
+    assetsReady.then(function () {
+      try { se.currentTime = 0; } catch (e) {}
+      var q = se.play(); if (q && q.catch) q.catch(function () {});
+      return wait(150);
+    }).then(function () {
+      stage.classList.add('mono');         /* 狭く・白黒・縦傷線 */
+      return wait(200);
+    }).then(function () {
       try { telop.currentTime = 0; } catch (e) {}
       telopWrap.classList.add('show');
       var p = telop.play(); if (p && p.catch) p.catch(function () {});
-      try { se.currentTime = 0; } catch (e) {}
-      var q = se.play(); if (q && q.catch) q.catch(function () {});
-      return wait(1300);                    /* 音声1.29秒に合わせ、0.66秒のクリップ後も最後のフレームを保持 */
+      return wait(670);
     }).then(function () {
       telop.pause();
       telopWrap.classList.remove('show');   /* 白黒ノイズのカメラへ戻る */
-      return wait(430);
+      return wait(180);
     }).then(function () {
       stage.classList.remove('mono');       /* 黒帯が開いてカラーへ */
-      return wait(520);
+      return wait(140);
     }).then(function () {
       grainOff();
       firing = false;
