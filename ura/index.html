@@ -498,8 +498,24 @@
       try { standbySe.currentTime = 0; var q = standbySe.play(); if (q && q.catch) q.catch(function () {}); } catch (e) {}
     }, 1700);
   };
+  var bothChestSe = new Audio(); bothChestSe.preload = 'auto';
+  fetch('assets/bothchest.mp3.b64').then(function (r) { return r.text(); }).then(function (b) {
+    bothChestSe.src = URL.createObjectURL(blobFromB64(b, 'audio/mpeg')); bothChestSe.load();
+  }).catch(function () {});
+  var standby2Se = new Audio(); standby2Se.preload = 'auto'; standby2Se.loop = true;
+  fetch('assets/standby2.mp3.b64').then(function (r) { return r.text(); }).then(function (b) {
+    standby2Se.src = URL.createObjectURL(blobFromB64(b, 'audio/mpeg')); standby2Se.load();
+  }).catch(function () {});
+  window.__uraBothChestSound = function () {
+    if (window.__uraStopStandby) window.__uraStopStandby();
+    try { bothChestSe.currentTime = 0; var p = bothChestSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    setTimeout(function () {
+      try { standby2Se.currentTime = 0; var q = standby2Se.play(); if (q && q.catch) q.catch(function () {}); } catch (e) {}
+    }, 2760);
+  };
   window.__uraStopStandby = function () {
     try { standbySe.pause(); standbySe.currentTime = 0; } catch (e) {}
+    try { standby2Se.pause(); standby2Se.currentTime = 0; } catch (e) {}
   };
   window.__uraEquipSound = function () {
     try { equipSe.currentTime = 0; var p = equipSe.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
@@ -1068,7 +1084,7 @@
 
 <script type="module">
 /* 裏モード：ポーズ認識（MediaPipe Pose Landmarker） */
-let landmarker = null, poseRunning = false, equipped = false, chestDone = false, chestSince = 0;
+let landmarker = null, poseRunning = false, equipped = false, chestDone = false, chestSince = 0, bothChestDone = false, bothChestSince = 0;
 let personSince = 0, poseSince = 0, lastDetect = 0, lastHenshinAt = 0;
 const cam = document.getElementById('cam');
 
@@ -1116,9 +1132,24 @@ function loop(ts) {
       if (now - chestSince > 350) {
         chestDone = true;
         window.__uraChestSound && window.__uraChestSound();
-        window.__uraStatus && window.__uraStatus('<span class="dot"></span>待機中… 両手を頭の上へ');
+        window.__uraStatus && window.__uraStatus('<span class="dot"></span>待機中… 両手を胸に');
       }
     } else chestSince = 0;
+    return;
+  }
+  /* 両手を胸に */
+  if (!bothChestDone) {
+    const sx1 = Math.min(lm[11].x, lm[12].x) - 0.08, sx2 = Math.max(lm[11].x, lm[12].x) + 0.08;
+    const sy = (lm[11].y + lm[12].y) / 2, hy = ((lm[23] ? lm[23].y : sy + 0.3) + (lm[24] ? lm[24].y : sy + 0.3)) / 2;
+    const atChest = (w) => vis(lm, w) && lm[w].x > sx1 && lm[w].x < sx2 && lm[w].y > sy - 0.05 && lm[w].y < hy;
+    if (atChest(15) && atChest(16)) {
+      if (!bothChestSince) bothChestSince = now;
+      if (now - bothChestSince > 350) {
+        bothChestDone = true;
+        window.__uraBothChestSound && window.__uraBothChestSound();
+        window.__uraStatus && window.__uraStatus('<span class="dot"></span>待機中… 両手を頭の上へ');
+      }
+    } else bothChestSince = 0;
     return;
   }
   /* 変身ポーズ：両手首が鼻より上 */
@@ -1136,7 +1167,7 @@ function loop(ts) {
 
 window.__uraStartPose = async function () {
   if (poseRunning) return;
-  poseRunning = true; equipped = false; chestDone = false; chestSince = 0; personSince = 0; poseSince = 0;
+  poseRunning = true; equipped = false; chestDone = false; chestSince = 0; bothChestDone = false; bothChestSince = 0; personSince = 0; poseSince = 0;
   try {
     if (!landmarker) await initPose();
     requestAnimationFrame(loop);
