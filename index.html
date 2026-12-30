@@ -1061,11 +1061,18 @@
         var sc = el < 300 ? 0.6 + 0.4 * (el / 300) : 1;
         if (el > 1900) sc = Math.max(0.2, 1 - (el - 1900) / 700 * 0.8);
         var size = Math.min(W, H) * 0.62 * sc;
+        var flipX = 1;
+        if (el > 850 && el < 1650) {
+          var ang = (el - 850) / 800 * Math.PI;
+          flipX = Math.abs(Math.cos(ang));
+        }
         ctx.save();
+        ctx.translate(W / 2, H / 2);
+        ctx.scale(Math.max(0.02, flipX), 1);
         ctx.beginPath();
-        ctx.arc(W / 2, H / 2, size / 2, 0, Math.PI * 2);
+        ctx.arc(0, 0, size / 2, 0, Math.PI * 2);
         ctx.clip();
-        ctx.drawImage(limg, (W - size) / 2, (H - size) / 2, size, size);
+        ctx.drawImage(limg, -size / 2, -size / 2, size, size);
         ctx.restore();
       }
     }
