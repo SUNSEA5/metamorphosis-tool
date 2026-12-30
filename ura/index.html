@@ -753,6 +753,7 @@
 
   /* ---- 発動シーケンス ---- */
   function fire() {
+    if (myceMode) return;
     if (!running || firing) return;
     /* 音声認識は途中結果と確定結果で同じ発話を2回拾うため、
        前回の発動から2.5秒以内の再発動は無視する */
