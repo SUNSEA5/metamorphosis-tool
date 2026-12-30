@@ -480,8 +480,8 @@
     cam.srcObject = s;
     camSoft.srcObject = s;
     camSoft.play().catch(function () {});
-    cam.classList.toggle('mirror', facing === 'user');
-    camSoft.classList.toggle('mirror', facing === 'user');
+    cam.classList.remove('mirror');
+    camSoft.classList.remove('mirror');
     [cam, camSoft].forEach(function (v) {
       v.style.objectFit = 'cover';
       v.style.width = '100%';
@@ -663,7 +663,7 @@
       softCanvas.width = sw; softCanvas.height = sh;
     }
     var sctx = softCanvas.getContext('2d');
-    drawCover(sctx, cam, sw, sh, facing === 'user', 1);
+    drawCover(sctx, cam, sw, sh, false, 1);
     ctx.save();
     ctx.globalAlpha = alpha;
     if (composite) ctx.globalCompositeOperation = composite;
@@ -682,7 +682,7 @@
       }
       return;
     }
-    drawCover(ctx, cam, W, H, facing === 'user', mono ? 0.93 : 1);
+    drawCover(ctx, cam, W, H, false, mono ? 0.93 : 1);
     if (mono) {
       /* ctx.filter なしで白黒化 */
       ctx.save();
