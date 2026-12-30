@@ -400,9 +400,14 @@
   /* ---- 裏モード：ねずみさんになぁれ → マイスモード ---- */
   var myceMode = false;
   function isNezumi(text) {
-    var n = normalize(text);
-    return n.indexOf('ネズミサンニナ') !== -1 || n.indexOf('ネズミサン') !== -1 ||
-           n.indexOf('鼠さん') !== -1 || n.indexOf('鼠') !== -1 && n.indexOf('ナーレ') !== -1;
+    var n = normalize(text).replace(/ー/g, '');
+    /* 似たような音声でも反応するよう緩めに判定 */
+    if (n.indexOf('ネズミ') !== -1 || n.indexOf('鼠') !== -1) return true;
+    if (n.indexOf('ネズ') !== -1 && n.indexOf('サン') !== -1) return true;
+    if (n.indexOf('ミサン') !== -1 && n.indexOf('ナ') !== -1) return true;
+    if (n.indexOf('ニナレ') !== -1 || n.indexOf('ニナァレ') !== -1) return true;
+    if (n.indexOf('ネジミ') !== -1 || n.indexOf('メズミ') !== -1) return true;
+    return false;
   }
   function uraAudio() {
     if (!audioCtx) {
