@@ -654,6 +654,7 @@
   function enterMyceMode() {
     if (myceMode || !running) return;
     myceMode = true; henshinDone = false;
+    if (window.__uraResetPose) window.__uraResetPose();
     document.body.classList.add('myce');
     playLogoFx();
     myceStatus = '<span class="dot"></span>マイスモード：姿を認識中…'; setStatus();
@@ -1240,7 +1241,7 @@ window.__uraResetPose = function () {
   finalArmed = false; finalDone = false; finalSince = 0; stageAt = 0; personSince = 0; poseSince = 0;
 };
 window.__uraStartPose = async function () {
-  if (poseRunning) { window.__uraResetPose(); return; }
+  if (poseRunning) return;
   poseRunning = true; equipped = false; chestDone = false; chestSince = 0; bothChestDone = false; bothChestSince = 0; finalArmed = false; finalDone = false; finalSince = 0; stageAt = 0; personSince = 0; poseSince = 0;
   try {
     if (!landmarker) await initPose();
