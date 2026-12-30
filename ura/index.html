@@ -334,12 +334,16 @@
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return new Blob([bytes], { type: type });
   }
+  var logoSe = new Audio(); logoSe.preload = 'auto';
   var assetsReady = Promise.all([
     fetch('assets/telop.mp4.b64?v=20261230b').then(function (r) { return r.text(); }).then(function (b) {
       telop.src = URL.createObjectURL(blobFromB64(b, 'video/mp4')); telop.load();
     }),
     fetch('assets/se.mp3.b64?v=20261230b').then(function (r) { return r.text(); }).then(function (b) {
       se.src = URL.createObjectURL(blobFromB64(b, 'audio/mpeg')); se.load();
+    }),
+    fetch('assets/logo.mp3.b64').then(function (r) { return r.text(); }).then(function (b) {
+      logoSe.src = URL.createObjectURL(blobFromB64(b, 'audio/mpeg')); logoSe.load();
     })
   ]).catch(function (e) { if (window.console) console.error('asset load failed', e); });
 
@@ -504,6 +508,7 @@
     var card = document.getElementById('logoCard');
     if (!fx || !card) return;
     fx.classList.remove('fade'); fx.classList.add('show');
+    try { logoSe.currentTime = 0; var lp = logoSe.play(); if (lp && lp.catch) lp.catch(function () {}); } catch (e) {}
     card.classList.remove('flip'); card.classList.remove('zun'); card.classList.remove('out');
     void card.offsetWidth;
     card.classList.add('zun');
