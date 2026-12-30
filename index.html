@@ -30,6 +30,9 @@
     will-change: filter, transform;
   }
   #cam.mirror { transform: scaleX(-1); }
+  /* 顔補正（うっすら）: 明るく、コントラスト弱め、血色よく */
+  body.beauty #cam { filter: brightness(1.08) contrast(.94) saturate(1.12); }
+  body.beauty #stage.mono #cam { filter: grayscale(1) contrast(1.22) brightness(.94); }
   /* 発動中：白黒＋少し縮む */
   #stage.mono #cam {
     filter: grayscale(1) contrast(1.22) brightness(.94);
@@ -164,11 +167,12 @@
 
 
   /* 録画ボタン・REC表示 */
-  #recBtn {
+  #recBtn, #beautyBtn {
     min-width: 52px; min-height: 52px; padding: 10px 14px; font-size: 14px; letter-spacing: .1em;
     color: #ddd6c4; background: rgba(10,10,10,.72); border: 1px solid #6d685c; border-radius: 2px;
     backdrop-filter: blur(4px);
   }
+  #beautyBtn.on { color: #fff; border-color: #a49d8c; background: rgba(70,64,50,.8); }
   #recBtn.recording { color: #fff; border-color: #c33; background: rgba(120,10,10,.75); }
   #recIndicator {
     position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: 14px; z-index: 9;
@@ -192,7 +196,7 @@
     #startBtn { min-height: 44px; padding: 10px 36px; font-size: 16px; }
     #startNote { margin-top: 10px; }
     #controls { padding: 8px 16px calc(10px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
-    #fireBtn, #flipBtn, #recBtn { min-height: 44px; }
+    #fireBtn, #flipBtn, #recBtn, #beautyBtn { min-height: 44px; }
     #fireBtn { padding: 9px 30px; font-size: 15px; }
     #hint { display: none; }
     #stage.mono .bar { height: 13vh; height: 13dvh; }
@@ -205,7 +209,7 @@
   }
 </style>
 </head>
-<body>
+<body class="beauty">
 <div id="stage">
   <div id="backdrop"></div>
   <video id="cam" playsinline autoplay muted></video>
@@ -245,6 +249,7 @@
     <button id="fireBtn" type="button">形質転換</button>
     <button id="flipBtn" type="button" aria-label="カメラ切替">切替</button>
     <button id="recBtn" type="button" aria-label="録画">● 録画</button>
+    <button id="beautyBtn" type="button" class="on" aria-label="顔補正">補正</button>
   </div>
   <div id="hint"></div>
 </div>
@@ -282,6 +287,7 @@
   var fireBtn = document.getElementById('fireBtn');
   var flipBtn = document.getElementById('flipBtn');
   var recBtn = document.getElementById('recBtn');
+  var beautyBtn = document.getElementById('beautyBtn');
   var recIndicator = document.getElementById('recIndicator');
   var recTimeEl = document.getElementById('recTime');
   var grain = document.getElementById('grain');
@@ -646,6 +652,7 @@
       }
     } else {
       if (mono) ctx.filter = 'grayscale(1) contrast(1.22) brightness(0.94)';
+      else if (document.body.classList.contains('beauty')) ctx.filter = 'brightness(1.08) contrast(0.94) saturate(1.12)';
       drawCover(ctx, cam, W, H, facing === 'user', mono ? 0.93 : 1);
       ctx.filter = 'none';
       if (mono) {
@@ -756,6 +763,11 @@
     if (recorder) { recorder.stop(); } else { startRecording(); }
   });
 
+  beautyBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var on = document.body.classList.toggle('beauty');
+    beautyBtn.classList.toggle('on', on);
+  });
   fireBtn.addEventListener('click', function (e) { e.stopPropagation(); fire(); });
   flipBtn.addEventListener('click', function (e) {
     e.stopPropagation();
