@@ -1124,10 +1124,14 @@
       if (!audioCtx) {
         var AC = window.AudioContext || window.webkitAudioContext;
         audioCtx = new AC();
+      }
+      if (!recDest) {
         recDest = audioCtx.createMediaStreamDestination();
-        var seSrc = audioCtx.createMediaElementSource(se);
-        seSrc.connect(audioCtx.destination);
-        seSrc.connect(recDest);
+        try {
+          var seSrc = audioCtx.createMediaElementSource(se);
+          seSrc.connect(audioCtx.destination);
+          seSrc.connect(recDest);
+        } catch (e) {}
       }
       if (audioCtx.state === 'suspended') audioCtx.resume();
       recDest.stream.getAudioTracks().forEach(function (t) { tracks.push(t); });
